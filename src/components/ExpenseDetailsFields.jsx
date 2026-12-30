@@ -3,7 +3,9 @@
  * https://github.com/ourbee
  */
 
-import { PAYMENT_METHODS, mergeNames, splitNames } from '../lib/expenseDetails'
+import {
+  PAYMENT_DETAIL_EXAMPLES, PAYMENT_DETAIL_MAX, PAYMENT_METHODS, mergeNames, splitNames,
+} from '../lib/expenseDetails'
 
 /**
  * Names that belong to an expense without taking part in its split: the
@@ -89,7 +91,7 @@ export function PeopleField({ people, treat, draft, suggestions, solo, onPeople,
   )
 }
 
-/** Booking charge, tip and payment method. */
+/** Booking charge, tip, payment method and which app, card or account it was. */
 export function PaymentFields({ details, onChange }) {
   const set = (field, value) => onChange({ ...details, [field]: value })
   const money = (field, label) => (
@@ -126,13 +128,25 @@ export function PaymentFields({ details, onChange }) {
                 type="button"
                 className={`option-chip ${on ? 'on' : ''}`}
                 aria-pressed={on}
-                onClick={() => set('payment', on ? null : method)}
+                // The particulars belong to the method, so they go when it changes.
+                onClick={() => onChange({ ...details, payment: on ? null : method, payment_detail: null })}
               >
                 {method}
               </button>
             )
           })}
         </div>
+        {PAYMENT_DETAIL_EXAMPLES[details.payment] && (
+          <input
+            className="input"
+            style={{ marginTop: 8 }}
+            placeholder={`${PAYMENT_DETAIL_EXAMPLES[details.payment]} (optional)`}
+            aria-label={`${details.payment} particulars (optional)`}
+            maxLength={PAYMENT_DETAIL_MAX}
+            value={details.payment_detail ?? ''}
+            onChange={(e) => set('payment_detail', e.target.value)}
+          />
+        )}
       </div>
     </div>
   )

@@ -41,6 +41,7 @@ function matches(expense, query, participants) {
     ...(expense.line_items || []).map((i) => i.name),
     ...(expense.details?.people || []),
     expense.details?.payment,
+    expense.details?.payment_detail,
   ]
     .filter(Boolean)
     .join(' ')

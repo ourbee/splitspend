@@ -239,7 +239,13 @@ export default function AddExpenseModal({ onClose, expense }) {
       if (result.items.length) setLineItems(result.items)
       // Same for the charges. A second photo of one bill often shows less than
       // the first, so what it doesn't mention is kept, as are the people.
-      if (result.details) setDetails((prev) => ({ ...prev, ...result.details }))
+      // Payment particulars typed for one method don't carry over to another.
+      if (result.details) {
+        setDetails((prev) => {
+          const next = { ...prev, ...result.details }
+          return next.payment === prev.payment ? next : { ...next, payment_detail: null }
+        })
+      }
       const label = labelForKind(result.kind)
       if (label) setScanLabel(label)
       if (!scanned && !travelText && !result.items.length && !(result.amount > 0) && !result.details) {

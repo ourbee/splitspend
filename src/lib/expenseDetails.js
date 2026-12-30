@@ -16,6 +16,16 @@ import { lineItemsTotal } from './lineItems'
 
 export const PAYMENT_METHODS = ['UPI', 'Cash', 'Card', 'Wallet', 'Bank transfer']
 
+// The example shown in the particulars box for each method. Cash has no
+// particulars, so it has no entry and gets no box.
+export const PAYMENT_DETAIL_EXAMPLES = {
+  UPI: 'e.g. PhonePe',
+  Card: 'e.g. ICICI card',
+  Wallet: 'e.g. Paytm Wallet',
+  'Bank transfer': 'e.g. HDFC account',
+}
+export const PAYMENT_DETAIL_MAX = 40
+
 const positive = (value) => {
   const n = Number(value)
   return Number.isFinite(n) && n > 0 ? round2(n) : null
@@ -47,7 +57,11 @@ export function normaliseDetails(details) {
   const out = {}
   if (people.length) out.people = people
   if (people.length && details.treat) out.treat = true
-  if (details?.payment) out.payment = details.payment
+  if (details?.payment) {
+    out.payment = details.payment
+    const detail = String(details.payment_detail ?? '').trim().slice(0, PAYMENT_DETAIL_MAX)
+    if (detail) out.payment_detail = detail
+  }
   for (const field of ['subtotal', 'booking', 'tip']) {
     const n = positive(details?.[field])
     if (n != null) out[field] = n
@@ -138,10 +152,18 @@ export function peopleLine(details) {
   return `${details.treat ? '🎁 Treat for' : '👥 With'} ${joinNames(details.people)}`
 }
 
+/** "UPI (PhonePe)", "UPI", or ''. */
+function paymentLabel(details) {
+  if (!details?.payment) return ''
+  return details.payment_detail
+    ? `${details.payment} (${details.payment_detail})`
+    : details.payment
+}
+
 /** Payment method, tip and booking charge, or ''. `money` formats an amount. */
 export function paymentLine(details, money) {
   return [
-    details?.payment && `Paid via ${details.payment}`,
+    details?.payment && `Paid via ${paymentLabel(details)}`,
     details?.tip && `Tip ${money(details.tip)}`,
     details?.booking && `Booking charge ${money(details.booking)}`,
   ].filter(Boolean).join(' · ')
