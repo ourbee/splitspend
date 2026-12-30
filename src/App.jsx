@@ -3,14 +3,27 @@
  * https://github.com/ourbee
  */
 
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import TripPage from './pages/TripPage'
 import JoinPage from './pages/JoinPage'
 
+// Every page opens at its top. Without this a group opened from the bottom of
+// the home page's list starts out scrolled to its own bottom.
+function OpenAtTop() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    window.history.scrollRestoration = 'manual'
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <OpenAtTop />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/trip/:tripId" element={<TripPage />} />

@@ -102,23 +102,6 @@ export default function ExpenseCard({ expense, onDelete, onEdit, showDate = true
         )}
         {people && <div className="expense-extra">{people}</div>}
         {payment && <div className="expense-extra">{payment}</div>}
-        {expense.note && (
-          <div className="expense-note">{expense.note}</div>
-        )}
-        {/* Collapsed by default — a twenty-line grocery receipt would
-            otherwise bury the card it belongs to. The pointer press is
-            swallowed so opening the table on a draggable card doesn't
-            start a drag instead. */}
-        {hasBill(expense.line_items, expense.details) && (
-          <div onPointerDown={draggable ? (e) => e.stopPropagation() : undefined}>
-            <LineItemsTable
-              items={expense.line_items || []}
-              details={expense.details}
-              symbol={symbol}
-              amount={expense.amount}
-            />
-          </div>
-        )}
         {adder && adder.id !== expense.paid_by && (
           <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2, opacity: 0.8 }}>
             Added by {adder.name}
@@ -156,6 +139,26 @@ export default function ExpenseCard({ expense, onDelete, onEdit, showDate = true
         )}
       </div>
      </div>
+
+      {/* Below the heading row, not beside the price, so a bill gets the
+          card's full width and its Amount column stays in view. */}
+      {expense.note && (
+        <div className="expense-note">{expense.note}</div>
+      )}
+      {/* Collapsed by default — a twenty-line grocery receipt would
+          otherwise bury the card it belongs to. The pointer press is
+          swallowed so opening the table on a draggable card doesn't
+          start a drag instead. */}
+      {hasBill(expense.line_items, expense.details) && (
+        <div onPointerDown={draggable ? (e) => e.stopPropagation() : undefined}>
+          <LineItemsTable
+            items={expense.line_items || []}
+            details={expense.details}
+            symbol={symbol}
+            amount={expense.amount}
+          />
+        </div>
+      )}
 
       {/* The card's footing: the space under the amount, which was empty. A
           dashed chip is still only a guess; a solid one is somebody's

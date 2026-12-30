@@ -7,9 +7,9 @@
 // was paid, and the taxes, discounts, tip and booking charge on the bill.
 //
 // The same rule as lineItems.js governs this file: it is a record, never an
-// input to the maths. expenses.amount alone decides what anybody owes. When
-// the bill and the amount disagree, the app says so and offers; it never
-// changes the amount by itself.
+// input to the maths. expenses.amount alone decides what anybody owes. Typing a
+// tip or a booking charge into the form does move the amount on screen, where
+// the person can see it and change it; nothing here moves a saved one.
 
 import { round2 } from './splits'
 import { lineItemsTotal } from './lineItems'
@@ -61,14 +61,22 @@ export function hasBill(items, details) {
   return !!(items?.length || details?.subtotal != null || details?.charges?.length)
 }
 
+/** Tip plus booking charge: what the form counts into the amount for you. */
+export function addedOn(details) {
+  return round2((positive(details?.tip) || 0) + (positive(details?.booking) || 0))
+}
+
 /**
  * The bill worked through from what was ordered to what it cost.
  *
- * `total` is the full cost, tip included. A booking charge is not added to
- * it: that money was paid early, it is not a further cost.
+ * `total` is the full cost, tip and booking charge included. A booking charge
+ * comes in two kinds, and the amount tells them apart: usually the restaurant
+ * takes it off the final bill, so it is already inside the total; sometimes it
+ * was simply extra (`bookingExtra`).
  *
  * `check` is null when the expense amount fits the bill, otherwise
- *   { kind: 'booking', total }    the amount leaves out what was paid earlier
+ *   { kind: 'uncounted', what }   the amount leaves out the tip, the booking
+ *                                 charge or both; `total` has them in
  *   { kind: 'gap', difference }   the two disagree by this much
  */
 export function billSummary(items, details, amount) {
@@ -81,24 +89,31 @@ export function billSummary(items, details, amount) {
   const taxes = sum('tax')
   const booking = positive(details?.booking) || 0
   const tip = positive(details?.tip) || 0
-  const total = base ? round2(base + taxes + sum('fee') + tip - sum('discount')) : 0
+  const cost = base ? round2(base + taxes + sum('fee') + tip - sum('discount')) : 0
+
+  const result = (total, bookingExtra = false, check = null) => ({
+    base, itemised: itemsTotal > 0, booking, bookingExtra, tip, total: round2(total), check,
+  })
 
   const paid = Number(amount)
-  let check = null
-  if (total > 0 && paid > 0) {
-    const near = (n) => Math.abs(paid - n) < 1
-    const fits = near(total)
-      // A booking charge the restaurant never took off the bill.
-      || (booking && near(total + booking))
-      // Prices that already had the tax in them.
-      || (taxes && near(total - taxes))
-    if (!fits) {
-      check = booking && near(total - booking)
-        ? { kind: 'booking', total }
-        : { kind: 'gap', difference: round2(paid - total) }
-    }
+  if (!(cost > 0 && paid > 0)) return result(cost)
+  const near = (n) => Math.abs(paid - n) < 1
+
+  if (near(cost)) return result(cost)
+  if (booking && near(cost + booking)) return result(cost + booking, true)
+  // Prices that already had the tax in them.
+  if (taxes && near(cost - taxes)) return result(cost - taxes)
+  if (taxes && booking && near(cost - taxes + booking)) return result(cost - taxes + booking, true)
+
+  const uncounted = (what) => ({ kind: 'uncounted', what })
+  if (tip && near(cost - tip)) {
+    return result(cost + booking, booking > 0, uncounted(booking ? 'tip and booking charge' : 'tip'))
   }
-  return { base, itemised: itemsTotal > 0, booking, tip, total, check }
+  if (booking && near(cost - booking)) return result(cost, false, uncounted('booking charge'))
+  if (tip && booking && near(cost - tip - booking)) {
+    return result(cost, false, uncounted('tip and booking charge'))
+  }
+  return result(cost, false, { kind: 'gap', difference: round2(paid - cost) })
 }
 
 /** Read-only bill lines for the card and both exports: { label, amount }. */
@@ -123,10 +138,11 @@ export function peopleLine(details) {
   return `${details.treat ? '🎁 Treat for' : '👥 With'} ${joinNames(details.people)}`
 }
 
-/** Payment method and booking charge, or ''. `money` formats an amount. */
+/** Payment method, tip and booking charge, or ''. `money` formats an amount. */
 export function paymentLine(details, money) {
   return [
     details?.payment && `Paid via ${details.payment}`,
+    details?.tip && `Tip ${money(details.tip)}`,
     details?.booking && `Booking charge ${money(details.booking)}`,
   ].filter(Boolean).join(' · ')
 }

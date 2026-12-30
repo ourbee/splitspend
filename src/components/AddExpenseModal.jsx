@@ -15,7 +15,7 @@ import { normaliseLineItems } from '../lib/lineItems'
 import { saveErrorMessage } from '../lib/connection'
 import { formatTravel, appendToNote } from '../lib/travelDetails'
 import { expenseIcon, guessLabelStrings, labelForKind } from '../lib/categories'
-import { hasBill, knownPeople, mergeNames, normaliseDetails, splitNames } from '../lib/expenseDetails'
+import { addedOn, billSummary, hasBill, knownPeople, mergeNames, normaliseDetails, splitNames } from '../lib/expenseDetails'
 import EmojiPicker from './EmojiPicker'
 import LineItemsTable from './LineItemsTable'
 import { PeopleField, PaymentFields } from './ExpenseDetailsFields'
@@ -161,6 +161,15 @@ export default function AddExpenseModal({ onClose, expense }) {
       (splitMode === 'equal' || customValid) &&
       !loading
 
+  // A tip or booking charge typed into the form is counted into the amount as
+  // it is typed, and comes back out when it is cleared.
+  const changeDetails = (next) => {
+    const change = round2(addedOn(next) - addedOn(details))
+    const moved = round2(parsedAmount + change)
+    if (change && parsedAmount > 0 && moved > 0) setAmount(String(moved))
+    setDetails(next)
+  }
+
   const buildSplits = () => {
     if (splitMode === 'equal') {
       return computeEqualSplits(parsedAmount, splitAmong)
@@ -217,7 +226,13 @@ export default function AddExpenseModal({ onClose, expense }) {
       if (scanned || travelText) {
         setNote((prev) => appendToNote(prev, scanned, travelText))
       }
-      if (result.amount > 0 && !amount) setAmount(String(result.amount))
+      if (result.amount > 0 && !amount) {
+        // A booking charge taken off the final bill was still paid, so the
+        // expense is the full cost rather than just the last payment.
+        const bill = billSummary(result.items, result.details, result.amount)
+        const full = bill.check?.what === 'booking charge' ? bill.total : result.amount
+        setAmount(String(full))
+      }
       if (result.merchant && !description.trim()) setDescription(result.merchant)
       // A second scan replaces the rows rather than appending: two photos of
       // the same bill would otherwise silently double the table.
@@ -481,7 +496,7 @@ export default function AddExpenseModal({ onClose, expense }) {
                   onDraft={setPeopleDraft}
                 />
                 {/* With a bill on screen these sit under its total instead. */}
-                {!billShown && <PaymentFields details={details} onChange={setDetails} />}
+                {!billShown && <PaymentFields details={details} onChange={changeDetails} />}
               </div>
             )}
             {!isEvent && billShown && (
@@ -493,7 +508,7 @@ export default function AddExpenseModal({ onClose, expense }) {
                 editable
                 defaultOpen
                 onChange={setLineItems}
-                onDetailsChange={setDetails}
+                onDetailsChange={changeDetails}
                 onUseAmount={(n) => setAmount(String(n))}
               />
             )}
@@ -513,6 +528,9 @@ export default function AddExpenseModal({ onClose, expense }) {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                 />
+                {addedOn(details) > 0 && !billShown && (
+                  <p className="field-hint">Total, with tip and booking charge.</p>
+                )}
               </div>
             )}
             <div style={{ flex: 1 }}>

@@ -32,7 +32,7 @@ export default function LineItemsTable({
 
   if (!hasBill(items, details)) return null
 
-  const { base, itemised, booking, tip, total, check } = billSummary(items, details, amount)
+  const { base, itemised, booking, bookingExtra, tip, total, check } = billSummary(items, details, amount)
   const charges = details?.charges || []
   const money = (n) => `${symbol}${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
 
@@ -219,6 +219,10 @@ export default function LineItemsTable({
             <div className="bill-line"><span>Tip</span><span>{money(tip)}</span></div>
           )}
 
+          {bookingExtra && !editable && (
+            <div className="bill-line"><span>Booking charge</span><span>{money(booking)}</span></div>
+          )}
+
           {total > 0 && total !== base && (
             <div className="line-items-foot">
               <span>Total cost</span>
@@ -226,16 +230,22 @@ export default function LineItemsTable({
             </div>
           )}
 
-          {check?.kind === 'booking' && (
+          {check?.kind === 'uncounted' && (
             <div className="line-items-hint">
-              The {money(booking)} booking charge was paid earlier, so it isn’t
-              in this expense’s {money(amount)}.
-              {editable && onUseAmount && (
-                <button type="button" className="option-chip" onClick={() => onUseAmount(total)}>
-                  Count it: make it {money(total)}
-                </button>
-              )}
+              The {check.what} isn’t counted in this expense’s {money(amount)} yet.
+              {editable && onUseAmount
+                ? (
+                  <button type="button" className="option-chip" onClick={() => onUseAmount(total)}>
+                    Count it: make it {money(total)}
+                  </button>
+                )
+                : ' Edit the expense to count it.'}
             </div>
+          )}
+          {!check && booking > 0 && !bookingExtra && total > 0 && Math.abs(amount - total) < 1 && (
+            <p className="line-items-hint">
+              Includes the {money(booking)} booking charge, which was taken off the final bill.
+            </p>
           )}
           {check?.kind === 'gap' && (
             <p className="line-items-hint">
