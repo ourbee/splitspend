@@ -3,16 +3,19 @@
  * https://github.com/ourbee
  */
 
-// Safari → Home Screen app handoff.
+// Safari ↔ Home Screen app handoff.
 //
 // On iPhone a web app added to the Home Screen gets its OWN storage, walled
 // off from Safari's. Nothing in JS can read across that wall, so the app
 // opens with an empty "Your Splitspends" list and a fresh device id — which
 // also means it is not recognised as "you" in any group.
 //
-// The clipboard is the one thing both sides share. Safari copies a handoff
-// link carrying its recent list, its device id and its per-group identity
-// hints; the app pastes it and merges. No server change is involved.
+// The clipboard is the one thing both sides share. Either side copies a
+// handoff link carrying its recent list, its device id and its per-group
+// identity hints; the other pastes it and merges. No server change is involved.
+//
+// Opening the link does nothing by itself, on purpose: it can replace this
+// side's device id, so somebody has to paste it.
 
 import { getDeviceId, setDeviceId, linkDeviceId } from './deviceId'
 import { getRecentTrips, mergeRecentTrips } from './recentTrips'
@@ -99,12 +102,12 @@ export function applyHandoff({ deviceId, trips }) {
   const before = new Set(getRecentTrips().map((t) => t.id))
   const hadOwnGroups = before.size > 0
 
-  // Adopt Safari's device id only while this side has no groups of its own:
-  // the server then recognises "you" in every group straight away. If the app
+  // Adopt the other side's device id only while this side has no groups of its own:
+  // the server then recognises "you" in every group straight away. If it
   // already made or joined groups under its own id, swapping would orphan
   // those — so it keeps its id, and the identity hints below (plus the
-  // one-tap "Continue as …" on the join page) cover Safari's groups — and
-  // Safari's id is linked, so groups joined there later still sync over.
+  // one-tap "Continue as …" on the join page) cover the other side's groups —
+  // and that id is linked, so groups joined there later still sync over.
   if (deviceId && UUID.test(deviceId)) {
     if (hadOwnGroups) linkDeviceId(deviceId)
     else setDeviceId(deviceId)

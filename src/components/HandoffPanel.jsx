@@ -10,8 +10,9 @@ import { syncMyTrips } from '../lib/tripSync'
 
 const muted = { fontSize: 13, color: 'var(--color-text-muted)', lineHeight: 1.5 }
 
-// Safari side: copy this device's list so the Home Screen app can paste it.
-export function CopyForApp() {
+// Copy this side's list so the other side can paste it. `inApp` says which
+// side this is: the Home Screen app, or an ordinary browser tab.
+export function CopyList({ inApp, browser }) {
   const [status, setStatus] = useState(null)
 
   const copy = async () => {
@@ -28,14 +29,21 @@ export function CopyForApp() {
   return (
     <div style={{ marginTop: 20, textAlign: 'center' }}>
       <p style={muted}>
-        Added Splitspend to your Home Screen? That app keeps its own list.
+        {inApp
+          ? `Can't see these in ${browser}? It keeps its own list.`
+          : 'Added Splitspend to your Home Screen? That app keeps its own list.'}
       </p>
       <button type="button" className="btn btn-secondary" onClick={copy} style={{ marginTop: 8 }}>
-        Copy list for the Home Screen app
+        {inApp ? `Copy list for ${browser}` : 'Copy list for the Home Screen app'}
       </button>
       {status === 'copied' && (
         <p style={{ ...muted, marginTop: 8, color: 'var(--color-text)' }}>
-          Copied. Now open Splitspend from your Home Screen and tap <strong>Paste from Safari</strong>.
+          {inApp ? (
+            <>Copied. Now open <strong>splitspend.vercel.app</strong> in {browser}, tap{' '}
+              <strong>Bring them in</strong>, then <strong>Paste list</strong>.</>
+          ) : (
+            <>Copied. Now open Splitspend from your Home Screen and tap <strong>Paste list</strong>.</>
+          )}
         </p>
       )}
       {status && status !== 'copied' && (
@@ -52,18 +60,21 @@ export function CopyForApp() {
   )
 }
 
-// Home Screen side: paste Safari's list, or any Splitspend group link.
-export function PasteFromSafari({ hasGroups, onImported }) {
+// Paste the other side's list, or any Splitspend group link. In a browser it
+// starts folded to one line: most visitors there have nothing to bring in.
+export function PasteList({ inApp, browser, hasGroups, onImported }) {
   const navigate = useNavigate()
-  const [open, setOpen] = useState(!hasGroups)
+  const from = inApp ? browser : 'the Home Screen app'
+  const copyLabel = inApp ? 'Copy list for the Home Screen app' : `Copy list for ${browser}`
+  const [open, setOpen] = useState(inApp && !hasGroups)
   const [manual, setManual] = useState(false)
   const [text, setText] = useState('')
   const [message, setMessage] = useState(null)
 
-  const use = (pasted) => {
+  const accept = (pasted) => {
     const parsed = parsePasted(pasted)
     if (!parsed) {
-      setMessage("That isn't a Splitspend link. In Safari, tap \"Copy list for the Home Screen app\" first.")
+      setMessage(`That isn't a Splitspend link. In ${from}, tap "${copyLabel}" first.`)
       setManual(true)
       return
     }
@@ -73,19 +84,19 @@ export function PasteFromSafari({ hasGroups, onImported }) {
     }
     const added = applyHandoff(parsed)
     setMessage(added > 0
-      ? `Added ${added} Splitspend${added === 1 ? '' : 's'} from Safari. From now on, groups you join in either place show up in both.`
-      : 'Already up to date — nothing new from Safari.')
+      ? `Added ${added} Splitspend${added === 1 ? '' : 's'} from ${from}.`
+      : `Already up to date — nothing new from ${from}.`)
     setManual(false)
     setText('')
     onImported()
-    // Safari's id may be newly linked: pull anything only the server knows.
+    // The other side's id may be newly linked: pull anything only the server knows.
     syncMyTrips().then((changed) => changed && onImported())
   }
 
   const paste = async () => {
     setMessage(null)
     try {
-      use(await navigator.clipboard.readText())
+      accept(await navigator.clipboard.readText())
     } catch {
       setManual(true)
     }
@@ -94,7 +105,7 @@ export function PasteFromSafari({ hasGroups, onImported }) {
   if (!open) {
     return (
       <p style={{ ...muted, textAlign: 'center', marginTop: 16 }}>
-        Missing some from Safari?{' '}
+        Missing some from {from}?{' '}
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -110,12 +121,17 @@ export function PasteFromSafari({ hasGroups, onImported }) {
     <div className="card" style={{ marginTop: 24, padding: 16 }}>
       <p style={{ fontWeight: 600, fontSize: 15, marginBottom: 6 }}>Bring in your Splitspends</p>
       <p style={muted}>
-        The Home Screen app can't see what Safari has saved. In Safari, open{' '}
-        <strong>splitspend.vercel.app</strong> and tap <strong>Copy list for the Home Screen app</strong>,
-        then come back here. A group link from WhatsApp works too.
+        {inApp ? (
+          <>The Home Screen app can't see what {browser} has saved. In {browser}, open{' '}
+            <strong>splitspend.vercel.app</strong> and tap <strong>{copyLabel}</strong>,</>
+        ) : (
+          <>This browser can't see what the Home Screen app has saved. Open Splitspend from
+            your Home Screen, scroll down on its first page and tap <strong>Copy list for {browser}</strong>,</>
+        )}
+        {' '}then come back here. A group link from WhatsApp works too.
       </p>
       <button type="button" className="btn btn-primary" onClick={paste} style={{ marginTop: 12, width: '100%' }}>
-        Paste from Safari
+        Paste list
       </button>
       {manual && (
         <div style={{ marginTop: 10 }}>
@@ -130,7 +146,7 @@ export function PasteFromSafari({ hasGroups, onImported }) {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => use(text)}
+            onClick={() => accept(text)}
             disabled={!text.trim()}
             style={{ marginTop: 8, width: '100%' }}
           >

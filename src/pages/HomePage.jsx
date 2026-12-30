@@ -10,7 +10,7 @@ import { isSupabaseConfigured } from '../lib/supabase'
 import { getRecentTrips } from '../lib/recentTrips'
 import { syncMyTrips } from '../lib/tripSync'
 import CreateTripForm from '../components/CreateTripForm'
-import { CopyForApp, PasteFromSafari } from '../components/HandoffPanel'
+import { CopyList, PasteList } from '../components/HandoffPanel'
 import { isStandalone, isIOS } from '../lib/handoff'
 
 export default function HomePage() {
@@ -20,9 +20,10 @@ export default function HomePage() {
   const [error, setError] = useState(null)
   const [recent, setRecent] = useState(getRecentTrips)
   // iPhone walls the Home Screen app's storage off from Safari's, so each
-  // side offers its half of the handoff (see lib/handoff.js).
+  // side can copy its list and paste the other's (see lib/handoff.js).
   const [standalone] = useState(isStandalone)
   const [ios] = useState(isIOS)
+  const browser = ios ? 'Safari' : 'your browser'
 
   // Groups this device joined anywhere — fills in what local storage lacks.
   useEffect(() => {
@@ -121,13 +122,15 @@ export default function HomePage() {
         </div>
       )}
 
-      {standalone && (
-        <PasteFromSafari
-          hasGroups={recent.length > 0}
-          onImported={() => setRecent(getRecentTrips())}
-        />
+      {recent.length > 0 && (standalone || ios) && (
+        <CopyList inApp={standalone} browser={browser} />
       )}
-      {!standalone && ios && recent.length > 0 && <CopyForApp />}
+      <PasteList
+        inApp={standalone}
+        browser={browser}
+        hasGroups={recent.length > 0}
+        onImported={() => setRecent(getRecentTrips())}
+      />
     </div>
   )
 }
