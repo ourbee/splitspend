@@ -39,6 +39,8 @@ function matches(expense, query, participants) {
     // Bill rows read off a photo are searchable too — "paneer" finds the
     // dinner it was an item on.
     ...(expense.line_items || []).map((i) => i.name),
+    ...(expense.details?.people || []),
+    expense.details?.payment,
   ]
     .filter(Boolean)
     .join(' ')

@@ -39,6 +39,7 @@ export default function ExportModal({ onClose, onOpenDiary }) {
           share: Number(s.share_amount),
         })),
         date: exp.expense_date || exp.created_at,
+        details: exp.details || null,
       })),
       events: events.map(ev => ({
         title: ev.title,

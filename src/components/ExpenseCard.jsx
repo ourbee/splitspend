@@ -8,7 +8,8 @@ import useTripStore from '../store/tripStore'
 import { currencySymbol } from '../lib/currency'
 import { isUnequalSplit } from '../lib/splits'
 import { paletteEntry, resolveColorSlots } from '../lib/personColors'
-import { categoryEmoji, labelFor } from '../lib/categories'
+import { expenseIcon, labelFor } from '../lib/categories'
+import { hasBill, peopleLine, paymentLine } from '../lib/expenseDetails'
 import LineItemsTable from './LineItemsTable'
 import CategoryPicker from './CategoryPicker'
 
@@ -30,9 +31,9 @@ export default function ExpenseCard({ expense, onDelete, onEdit, showDate = true
   // On a solo Splitspend "Paid by me · Split: me" is on every single card and
   // says nothing. The date keeps its place; the attribution goes.
   const solo = participants.length < 2
-  // A hand-picked emoji wins; otherwise the description is re-read every time,
-  // so editing the text updates the icon.
-  const icon = expense.emoji || categoryEmoji(expense.description)
+  // A hand-picked emoji wins; otherwise the icon follows the category, so a
+  // restaurant whose name says nothing about food still looks like one.
+  const icon = expenseIcon(expense)
   // Where this expense sits in the report, shown on the card itself so the
   // categorisation is visible where the expense is — and correctable there
   // too, which is what retired the old "Fix a category" list under Reports.
@@ -60,6 +61,12 @@ export default function ExpenseCard({ expense, onDelete, onEdit, showDate = true
       : splitNames.join(', ')
   }
 
+  const people = peopleLine(expense.details)
+  const payment = paymentLine(
+    expense.details,
+    (n) => `${symbol}${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+  )
+
   const dateLabel = showDate ? formatDate(expense.expense_date || expense.created_at) : ''
 
   return (
@@ -71,7 +78,7 @@ export default function ExpenseCard({ expense, onDelete, onEdit, showDate = true
         cursor: draggable ? 'grab' : undefined,
       }}
     >
-     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 2 }}>
           <span style={{ marginRight: 6 }} aria-hidden="true">{icon}</span>
@@ -93,6 +100,8 @@ export default function ExpenseCard({ expense, onDelete, onEdit, showDate = true
             </div>
           </>
         )}
+        {people && <div className="expense-extra">{people}</div>}
+        {payment && <div className="expense-extra">{payment}</div>}
         {expense.note && (
           <div className="expense-note">{expense.note}</div>
         )}
@@ -100,10 +109,11 @@ export default function ExpenseCard({ expense, onDelete, onEdit, showDate = true
             otherwise bury the card it belongs to. The pointer press is
             swallowed so opening the table on a draggable card doesn't
             start a drag instead. */}
-        {expense.line_items?.length > 0 && (
+        {hasBill(expense.line_items, expense.details) && (
           <div onPointerDown={draggable ? (e) => e.stopPropagation() : undefined}>
             <LineItemsTable
-              items={expense.line_items}
+              items={expense.line_items || []}
+              details={expense.details}
               symbol={symbol}
               amount={expense.amount}
             />

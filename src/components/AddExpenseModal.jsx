@@ -7,7 +7,6 @@ import { useRef, useState } from 'react'
 import useTripStore from '../store/tripStore'
 import { computeEqualSplits, isUnequalSplit, round2 } from '../lib/splits'
 import { currencySymbol } from '../lib/currency'
-import { categoryEmoji } from '../lib/categories'
 import { experienceEmoji } from '../lib/experiences'
 import { EXPENSE_EMOJI_GROUPS, EVENT_EMOJI_GROUPS } from '../lib/expenseEmojis'
 import { scanReceipt } from '../lib/receiptScan'
@@ -15,9 +14,11 @@ import { scanDocument } from '../lib/documentScan'
 import { normaliseLineItems } from '../lib/lineItems'
 import { saveErrorMessage } from '../lib/connection'
 import { formatTravel, appendToNote } from '../lib/travelDetails'
-import { guessLabelStrings } from '../lib/categories'
+import { expenseIcon, guessLabelStrings, labelForKind } from '../lib/categories'
+import { hasBill, knownPeople, mergeNames, normaliseDetails, splitNames } from '../lib/expenseDetails'
 import EmojiPicker from './EmojiPicker'
 import LineItemsTable from './LineItemsTable'
+import { PeopleField, PaymentFields } from './ExpenseDetailsFields'
 
 function todayStr() {
   const d = new Date()
@@ -29,6 +30,7 @@ function todayStr() {
 export default function AddExpenseModal({ onClose, expense }) {
   const trip = useTripStore((s) => s.trip)
   const participants = useTripStore((s) => s.participants)
+  const expenses = useTripStore((s) => s.expenses)
   const myIdentity = useTripStore((s) => s.myIdentity)
   const addExpense = useTripStore((s) => s.addExpense)
   const updateExpense = useTripStore((s) => s.updateExpense)
@@ -87,6 +89,15 @@ export default function AddExpenseModal({ onClose, expense }) {
   const [lineItems, setLineItems] = useState(
     isEdit && !expense._type ? (expense.line_items || []) : []
   )
+  // Who was there, how it was paid, and the charges around the bill. Also a
+  // record only: see lib/expenseDetails.js.
+  const [details, setDetails] = useState(
+    () => (isEdit && !expense._type && expense.details) || {}
+  )
+  const [peopleDraft, setPeopleDraft] = useState('')
+  const [showDetails, setShowDetails] = useState(() => Object.keys(details).length > 0)
+  // The category the last scan saw on the bill: { category, subcategory }.
+  const [scanLabel, setScanLabel] = useState(null)
   // null means "keep following the description" — that way editing the text of
   // an expense nobody has re-iconed re-runs the guess, while a hand-picked
   // emoji is never overwritten.
@@ -104,11 +115,6 @@ export default function AddExpenseModal({ onClose, expense }) {
   // path, so each source gets its own input and the app asks which one.
   const cameraInputRef = useRef(null)
   const galleryInputRef = useRef(null)
-
-  // Events read their icon out of the experience lexicon, expenses out of the
-  // spending taxonomy — the same trick, two different vocabularies.
-  const guessedEmoji = isEvent ? experienceEmoji(description) : categoryEmoji(description)
-  const shownEmoji = emoji || guessedEmoji
 
   const toggleParticipant = (id) => {
     if (splitAmong.includes(id)) {
@@ -216,7 +222,12 @@ export default function AddExpenseModal({ onClose, expense }) {
       // A second scan replaces the rows rather than appending: two photos of
       // the same bill would otherwise silently double the table.
       if (result.items.length) setLineItems(result.items)
-      if (!scanned && !travelText && !result.items.length && !(result.amount > 0)) {
+      // Same for the charges. A second photo of one bill often shows less than
+      // the first, so what it doesn't mention is kept, as are the people.
+      if (result.details) setDetails((prev) => ({ ...prev, ...result.details }))
+      const label = labelForKind(result.kind)
+      if (label) setScanLabel(label)
+      if (!scanned && !travelText && !result.items.length && !(result.amount > 0) && !result.details) {
         setScanError('Could not read anything useful from that photo.')
       }
     } catch (err) {
@@ -235,8 +246,19 @@ export default function AddExpenseModal({ onClose, expense }) {
   // On an edit, a description that hasn't changed keeps whatever labels it
   // already had — otherwise correcting a typo in the amount would silently
   // undo a hand-picked category.
+  //
+  // A scan outranks the keywords: it saw the dishes, where they see only a
+  // name, and "One Step Away by Bar-B-Q" once read as a pub. It does not
+  // outrank a stored label the keywords would not have picked themselves,
+  // since somebody most likely chose that one.
   const resolveLabels = () => {
     const text = description.trim()
+    if (scanLabel) {
+      const before = isEdit && expense.category ? guessLabelStrings(expense.description) : null
+      const chosen = before && (before.category !== expense.category
+        || before.subcategory !== expense.subcategory)
+      if (!chosen) return scanLabel
+    }
     if (isEdit && !expense._type && text === (expense.description || '').trim()) {
       return { category: expense.category ?? null, subcategory: expense.subcategory ?? null }
     }
@@ -245,6 +267,14 @@ export default function AddExpenseModal({ onClose, expense }) {
       ? { category: guess.category, subcategory: guess.subcategory }
       : { category: null, subcategory: null }
   }
+
+  // Events read their icon out of the experience lexicon, expenses out of the
+  // spending taxonomy — the same trick, two different vocabularies.
+  const guessedEmoji = isEvent
+    ? experienceEmoji(description)
+    : expenseIcon({ description, ...resolveLabels() })
+  const shownEmoji = emoji || guessedEmoji
+  const billShown = hasBill(lineItems, details)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -263,6 +293,11 @@ export default function AddExpenseModal({ onClose, expense }) {
         const splits = buildSplits()
         const extras = {
           lineItems: normaliseLineItems(lineItems),
+          // A name typed but not yet added still counts.
+          details: normaliseDetails({
+            ...details,
+            people: mergeNames(details.people || [], splitNames(peopleDraft)),
+          }),
           ...resolveLabels(),
         }
         if (isEdit) {
@@ -351,7 +386,7 @@ export default function AddExpenseModal({ onClose, expense }) {
                 onChange={(e) => setNote(e.target.value)}
                 style={{ resize: 'vertical' }}
               />
-              <div style={{ position: 'relative' }}>
+              <div className="note-actions">
                 <button
                   type="button"
                   className="scan-trigger"
@@ -385,6 +420,18 @@ export default function AddExpenseModal({ onClose, expense }) {
                     </button>
                   </div>
                 )}
+                {!isEvent && (
+                  <button
+                    type="button"
+                    className="scan-trigger details-trigger"
+                    onClick={() => setShowDetails((v) => !v)}
+                    title="Add who was there and how you paid"
+                    aria-label="Add people and payment details"
+                    aria-expanded={showDetails}
+                  >
+                    {showDetails ? '−' : '+'}
+                  </button>
+                )}
               </div>
             </div>
             {/* capture asks the OS for the camera directly, which is the
@@ -408,7 +455,7 @@ export default function AddExpenseModal({ onClose, expense }) {
               <p className="field-hint">
                 {isEvent
                   ? '📷 Snap a boarding pass, ticket or booking and the details are read in for you. The photo is never saved — only the text.'
-                  : '📷 Snap a bill or invoice and the items, prices and total are read in for you.'}
+                  : '📷 Snap a bill or invoice and the items, taxes, discounts and total are read in for you. Tap + to note who was there or how you paid.'}
               </p>
             )}
             {scanning && (
@@ -421,14 +468,33 @@ export default function AddExpenseModal({ onClose, expense }) {
             {scanError && (
               <p style={{ fontSize: 12, color: 'var(--color-danger)', marginTop: 4 }}>{scanError}</p>
             )}
-            {!isEvent && lineItems.length > 0 && (
+            {!isEvent && showDetails && (
+              <div className="details-panel">
+                <PeopleField
+                  people={details.people || []}
+                  treat={!!details.treat}
+                  draft={peopleDraft}
+                  suggestions={knownPeople(expenses)}
+                  solo={solo}
+                  onPeople={(people) => setDetails((d) => ({ ...d, people }))}
+                  onTreat={(treat) => setDetails((d) => ({ ...d, treat }))}
+                  onDraft={setPeopleDraft}
+                />
+                {/* With a bill on screen these sit under its total instead. */}
+                {!billShown && <PaymentFields details={details} onChange={setDetails} />}
+              </div>
+            )}
+            {!isEvent && billShown && (
               <LineItemsTable
                 items={lineItems}
+                details={details}
                 symbol={symbol}
                 amount={parsedAmount}
                 editable
                 defaultOpen
                 onChange={setLineItems}
+                onDetailsChange={setDetails}
+                onUseAmount={(n) => setAmount(String(n))}
               />
             )}
           </div>

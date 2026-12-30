@@ -51,7 +51,7 @@ export const TAXONOMY = [
           'zepto', 'dmart', 'provisions', 'vegetables', 'veggies', 'sabzi', 'milk', 'eggs'] },
       { key: 'eatingout', label: 'Eating Out', emoji: '🍽️',
         words: ['restaurant', 'dhaba', 'canteen', 'swiggy', 'zomato', 'buffet', 'food',
-          'meal', 'meals', 'pizza', 'burger', 'biryani', 'dosa', 'paratha', 'khana'] },
+          'meal', 'meals', 'barbeque', 'barbecue', 'bbq', 'pizza', 'burger', 'biryani', 'dosa', 'paratha', 'khana'] },
     ],
   },
   {

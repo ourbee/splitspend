@@ -32,7 +32,8 @@
 import { calculateSettlements } from './settlement'
 import { calculatePersonTotals } from './personTotals'
 import { currencySymbol } from './currency'
-import { categoryEmoji } from './categories'
+import { expenseIcon } from './categories'
+import { billLines, peopleLine, paymentLine } from './expenseDetails'
 import { experienceEmoji } from './experiences'
 import { groupByDay, formatDay } from './dates'
 import { sortExpenses } from './expenseOrder'
@@ -158,7 +159,7 @@ export function buildDiaryDoc(
           </tr>`
       }
 
-      const icon = item.emoji || categoryEmoji(item.description)
+      const icon = expenseIcon(item)
       const shares = (item.splits || [])
         .map((s) => `${esc(name(s.participant_id))} ${money(symbol, s.share_amount)}`)
         .join(' · ')
@@ -172,7 +173,15 @@ export function buildDiaryDoc(
           <td align="right" style="font-size:${metaSize};color:#475569">${esc(li.qty ?? '')}</td>
           <td align="right" style="font-size:${metaSize};color:#475569">${li.unit_price != null ? money(symbol, li.unit_price) : ''}</td>
           <td align="right" style="font-size:${metaSize};color:#475569">${li.amount != null ? money(symbol, li.amount) : ''}</td>
+        </tr>`).join('') + billLines(item.details).map((l) => `
+        <tr>
+          <td colspan="3" style="font-size:${metaSize};color:#475569">${esc(l.label)}</td>
+          <td align="right" style="font-size:${metaSize};color:#475569">${l.amount < 0 ? '−' : ''}${money(symbol, Math.abs(l.amount))}</td>
         </tr>`).join('')
+      const extras = [
+        peopleLine(item.details),
+        paymentLine(item.details, (n) => money(symbol, n)),
+      ].filter(Boolean).join(' · ')
 
       let bill = ''
       if (compact) {
@@ -195,6 +204,7 @@ export function buildDiaryDoc(
           <td width="70%" style="padding:3pt 0">
             <b>${esc(icon)} ${esc(item.description)}</b><br>
             ${solo ? '' : `<span style="font-size:${metaSize};color:#64748b">Paid by ${esc(name(item.paid_by))} · Split: ${shares}</span>`}
+            ${extras ? `${solo ? '' : '<br>'}<span style="font-size:${metaSize};color:#64748b">${esc(extras)}</span>` : ''}
             ${item.note ? `<br><span style="font-size:${metaSize};color:#475569">${esc(item.note)}</span>` : ''}
             ${bill}
           </td>

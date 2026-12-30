@@ -102,6 +102,7 @@ body {
 }
 
 .btn-ghost {
+  border: none;
   background: transparent;
   color: var(--color-text-muted);
   padding: var(--space-sm);
@@ -735,11 +736,101 @@ body {
   margin: 0;
 }
 
+/* The camera, and under it the + for people and payment. */
+.note-actions {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.note-actions .scan-trigger {
+  flex: 1;
+  min-height: 44px;
+}
+
+.details-trigger {
+  color: var(--color-text-muted);
+}
+
+.details-panel {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.option-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.option-chip.on {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.btn-inline {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.treat-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.treat-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}
+
+.payment-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.line-items .payment-fields {
+  padding: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Who was there and how it was paid, on a card. */
+.expense-extra {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
 /* Camera vs gallery chooser. Anchored to the right so it never runs off the
    edge of a narrow phone, and pinned above the field hint below it. */
 .scan-choice {
   position: absolute;
-  top: calc(100% + 4px);
+  top: 48px;
   right: 0;
   z-index: 20;
   min-width: 168px;
@@ -846,6 +937,48 @@ body {
   border-top: 2px solid var(--color-border);
   font-size: 12px;
   color: var(--color-text-muted);
+}
+
+/* Taxes, fees, discounts and tip, between the items and the total. */
+.bill-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.bill-line > span:last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.bill-line.discount {
+  color: var(--color-success);
+}
+
+.bill-line-edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.bill-line-edit .line-input {
+  width: 84px;
+}
+
+.bill-add {
+  padding: 6px 10px 10px;
+}
+
+.line-items-hint .option-chip {
+  display: block;
+  margin-top: 8px;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .line-items-hint {

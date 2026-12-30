@@ -143,13 +143,13 @@ const useTripStore = create((set, get) => ({
     return tripId
   },
 
-  // `extras` carries the v7 additions — { lineItems, category, subcategory }.
+  // `extras` carries { lineItems, category, subcategory, details }.
   // It is an options object rather than three more positional arguments
   // because the signature was already nine deep.
   addExpense: async (tripId, description, amount, paidBy, splits, expenseDate, note, emoji, extras = {}) => {
     if (!supabase) throw new Error('Supabase not configured')
 
-    const { error } = await supabase.rpc('add_expense_v7', {
+    const { error } = await supabase.rpc('add_expense_v11', {
       p_trip_id: tripId,
       p_description: description,
       p_amount: amount,
@@ -162,6 +162,7 @@ const useTripStore = create((set, get) => ({
       p_line_items: extras.lineItems || null,
       p_category: extras.category || null,
       p_subcategory: extras.subcategory || null,
+      p_details: extras.details || null,
     })
     if (error) throw error
 
@@ -172,7 +173,7 @@ const useTripStore = create((set, get) => ({
   updateExpense: async (expenseId, tripId, description, amount, paidBy, splits, expenseDate, note, emoji, extras = {}) => {
     if (!supabase) throw new Error('Supabase not configured')
 
-    const { error } = await supabase.rpc('update_expense_v7', {
+    const { error } = await supabase.rpc('update_expense_v11', {
       p_trip_id: tripId,
       p_expense_id: expenseId,
       p_description: description,
@@ -185,6 +186,7 @@ const useTripStore = create((set, get) => ({
       p_line_items: extras.lineItems || null,
       p_category: extras.category || null,
       p_subcategory: extras.subcategory || null,
+      p_details: extras.details || null,
     })
     if (error) throw error
 

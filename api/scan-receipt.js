@@ -12,6 +12,7 @@
 // JSON — so it stays last. Override without a deploy by setting GEMINI_MODEL.
 import { readImage } from './_imageBody.js'
 import { cleanTravel } from './_travel.js'
+import { cleanBill, cleanKind, travelForKind } from './_bill.js'
 
 const MODEL_PREFERENCES = [
   'gemini-3-flash-preview',
@@ -35,10 +36,20 @@ function generationConfig(model) {
 
 const PROMPT = `This photo is a receipt, bill, or invoice. Extract what it says and reply with ONLY a JSON object, no markdown fences, in this exact shape:
 {
+  "kind": string,               // what was BOUGHT, exactly one of: "restaurant", "cafe", "bar", "groceries", "taxi", "bus", "train", "flight", "ferry", "fuel", "rental", "hotel", "homestay", "show", "activity", "entry", "clothing", "shopping", "medical", "recharge", "other"
   "merchant": string or null,   // shop/restaurant/vendor name, cleaned up
-  "amount": number or null,     // the grand total actually paid, digits only
+  "amount": number or null,     // the final amount actually paid, after every discount, tax and adjustment, digits only
   "date": string or null,       // bill date as YYYY-MM-DD if visible
-  "summary": string or null,    // 1-3 short lines listing the notable items, written as a note a person would keep; no currency symbols needed
+  "summary": string or null,    // 1-2 short lines naming the notable things bought, written as a note a person would keep
+  "payment_method": string or null, // exactly one of "UPI", "Cash", "Card", "Wallet", "Bank transfer", only when the bill says how it was paid
+  "subtotal": number or null,   // the bill before discounts, taxes and fees, when printed (often "Subtotal", "Bill Total" or "Total Bill")
+  "charges": [                  // every printed line that adjusts the subtotal; [] if there are none
+    {
+      "type": string,           // exactly one of "tax", "fee", "discount", "tip", "advance"
+      "label": string,          // as printed, e.g. "CGST 2.5%", "Convenience Fee"
+      "amount": number          // as printed, negative when it is taken off the bill
+    }
+  ],
   "items": [                    // one entry per line on the bill, in the order printed; [] if the lines are unreadable
     {
       "name": string,           // the item as printed, cleaned up
@@ -47,7 +58,7 @@ const PROMPT = `This photo is a receipt, bill, or invoice. Extract what it says 
       "amount": number or null       // line total for this row, digits only
     }
   ],
-  "travel": {                   // ticket particulars; null when this is not a travel ticket
+  "travel": {                   // ticket particulars; null for anything that is not a ticket or a stay
     "operator": string or null,      // airline, railway or bus company, e.g. "IndiGo", "IRCTC", "VRL Travels"
     "service": string or null,       // flight/train/bus number and name, e.g. "6E 763", "12841 Coromandel Express"
     "from": string or null,          // origin as printed, station/airport/stop
@@ -62,45 +73,27 @@ const PROMPT = `This photo is a receipt, bill, or invoice. Extract what it says 
     "platform": string or null       // platform, trains only
   }
 }
+Rules for "kind":
+- Judge by what was bought, never by the app that took the payment or by a word in the name. A restaurant called "One Step Away by Bar-B-Q" is a "restaurant", not a "bar". A meal paid through Swiggy Dineout, Zomato or EazyDiner is a "restaurant", even though it has a booking and an order number.
+- Dishes on the bill mean "restaurant" or "cafe", whatever the place is called. Use "bar" only when it is mostly alcohol.
+Rules for "summary":
+- Do not repeat the merchant, the totals, discounts, taxes, order numbers, dates or payment details; those have their own fields. Use null when nothing else is left.
+Rules for "charges":
+- "tax" is GST, CGST, SGST, VAT and the like, including GST on a fee. "fee" is a service, convenience, packing, delivery or platform charge.
+- "advance" is money paid earlier, at booking time, and now taken off the bill: a cover charge, booking amount or deposit shown as a minus line. It is not a discount.
+- Leave out any tax the bill says is already included in the prices, any line that is zero, and any banner that only repeats a saving already listed.
+- Copy the printed amounts exactly. Never calculate one.
 Rules for "items":
 - Copy the printed prices exactly. Never calculate, correct, or infer a price that is not legible — use null instead.
-- Do not include subtotal, tax, service charge, discount or grand-total rows as items.
+- Items are only the things bought. Never include subtotal, "Total Bill", tax, fee, discount, tip or grand-total rows; use [] when the bill lists no separate things.
 - If the bill shows only one price per line, put it in "amount" and leave "unit_price" null.
 Rules for "travel":
-- Fill this in whenever the bill is a ticket or a booking of any kind — flight, train, bus, ferry, cab, hotel, tour, entry pass. Use null for "travel" itself only when the purchase involves no journey or booking at all.
+- Fill this in only for a flight, train, bus, ferry, cab, hotel or other stay, tour, show or entry pass. For a restaurant, shop or any other purchase "travel" is null: a table reservation is not a journey, an order ID is not a PNR, and the time a bill was paid is not a departure time.
 - Copy every value exactly as printed. Never guess a seat, a time or a reference that is not legible — use null.
 - Put the bare value in each field, without repeating its label: "B4", not "Coach B4".
 - When "travel" is filled in, "summary" must not repeat any of it — no route, service number, seat, coach, class, time, gate, platform or reference. Those are printed from the fields. Use "summary" only for what is left, such as what a meal or a booking included, and use null when nothing is left.
 - Never return a card number, CVV, passport number or government ID number in any field, even where one is printed. A PNR or booking reference is wanted; those are not.
-If the photo is not a bill at all, use null for every field, [] for items and null for travel.`
-
-// The model is told the shape but is not bound by it, so nothing it returns is
-// trusted: rows without a readable name are dropped, numbers are coerced and
-// only kept when positive, and the list is capped. A price that came back as
-// "approx 240" becomes null rather than a number nobody printed.
-const MAX_ITEMS = 200
-
-function num(value) {
-  const n = Number(value)
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null
-}
-
-function cleanItems(items) {
-  if (!Array.isArray(items)) return []
-  return items
-    .map((item) => {
-      const name = typeof item?.name === 'string' ? item.name.trim().slice(0, 120) : ''
-      if (!name) return null
-      return {
-        name,
-        qty: item?.qty == null ? null : String(item.qty).trim().slice(0, 24) || null,
-        unit_price: num(item?.unit_price),
-        amount: num(item?.amount),
-      }
-    })
-    .filter(Boolean)
-    .slice(0, MAX_ITEMS)
-}
+If the photo is not a bill at all, use "other" for kind, null for every other field and [] for items and charges.`
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -169,14 +162,16 @@ export default async function handler(req, res) {
         continue
       }
 
+      const kind = cleanKind(parsed.kind)
       res.status(200).json({
         ok: true,
+        kind,
         merchant: typeof parsed.merchant === 'string' ? parsed.merchant : null,
         amount: Number(parsed.amount) > 0 ? Number(parsed.amount) : null,
         date: typeof parsed.date === 'string' ? parsed.date : null,
         summary: typeof parsed.summary === 'string' ? parsed.summary : null,
-        items: cleanItems(parsed.items),
-        travel: cleanTravel(parsed.travel),
+        ...cleanBill(parsed),
+        travel: travelForKind(cleanTravel(parsed.travel), kind),
       })
       return
     } catch (err) {

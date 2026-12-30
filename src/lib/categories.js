@@ -46,7 +46,9 @@ for (const category of TAXONOMY) {
  */
 export function guessLabel(description) {
   if (description) {
-    const hit = MATCHERS.find((m) => m.re.test(description))
+    // "Bar-B-Q" is a grill, not a bar.
+    const text = String(description).replace(/\bbar[-\s]b[-\s]?q(ue)?\b/gi, 'barbeque')
+    const hit = MATCHERS.find((m) => m.re.test(text))
     if (hit) return { category: hit.category, sub: hit.sub, matched: true }
   }
   return { category: OTHER_CATEGORY, sub: DEFAULT_SUB, matched: false }
@@ -59,6 +61,30 @@ export function guessLabel(description) {
 export function guessLabelStrings(description) {
   const { category, sub, matched } = guessLabel(description)
   return { category: category.label, subcategory: sub.label, matched }
+}
+
+// What the bill scanner says was bought → the taxonomy's subcategory keys.
+// "other" is absent on purpose: it tells us nothing, so the usual keyword and
+// Reports passes still get their turn.
+const KIND_SUBS = {
+  restaurant: 'eatingout', cafe: 'cafe', bar: 'drinks', groceries: 'groceries',
+  taxi: 'taxi', bus: 'busmetro', fuel: 'fuel', rental: 'rentals',
+  flight: 'flights', train: 'trains', ferry: 'ferries',
+  hotel: 'hotel', homestay: 'homestay',
+  show: 'nightlife', activity: 'activities', entry: 'entry',
+  clothing: 'clothing', shopping: 'essentials',
+  medical: 'health', recharge: 'connectivity',
+}
+
+/** The stored-label pair for a scanned bill's kind, or null. */
+export function labelForKind(kind) {
+  const key = KIND_SUBS[kind]
+  if (!key) return null
+  for (const category of TAXONOMY) {
+    const sub = category.subs.find((s) => s.key === key)
+    if (sub) return { category: category.label, subcategory: sub.label }
+  }
+  return null
 }
 
 /** Back-compat: the emoji a card falls back to when nobody picked one. */
@@ -84,4 +110,9 @@ export function labelFor(expense) {
   }
   const { category, sub } = guessLabel(expense?.description)
   return { category, sub, stored: false }
+}
+
+/** The icon an expense wears: hand-picked, else its category's. */
+export function expenseIcon(expense) {
+  return expense.emoji || labelFor(expense).sub.emoji
 }

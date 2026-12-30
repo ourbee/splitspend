@@ -47,6 +47,10 @@ accounts, no logins, no app install.
   but the one read. Bill rows are a record only: every balance is worked out
   from the expense amount alone, so a misread receipt can never move what
   somebody owes
+- **People and payment** — the + under the camera records who was there
+  ("🎁 Treat for…" when it was one), how it was paid, a booking charge and a
+  tip. Taxes, fees and discounts are read off a scanned bill and shown between
+  its items and its total. All of it is a record: no balance reads it
 - **Reports** — spending by category as a donut you can tap open, with a
   subcategory breakdown underneath. Categories come from a fixed list matched
   offline by keyword first, with one batched model call for the leftovers;
@@ -103,9 +107,11 @@ npm run dev
 Database setup: run `supabase-schema.sql` in the Supabase SQL editor, then
 section 3 of `supabase-migration-v4.sql` (the RPC definitions), then
 `supabase-migration-v5.sql`, `supabase-migration-v6.sql`,
-`supabase-migration-v7.sql` and `supabase-migration-v8.sql`. Upgrading an
+`supabase-migration-v7.sql`, `supabase-migration-v8.sql`,
+`supabase-migration-v9.sql`, `supabase-migration-v10.sql` and
+`supabase-migration-v11.sql`. Upgrading an
 existing v2/v3 install: run `supabase-migration-v4.sql`,
-`supabase-hardening-v4.sql`, then the v5, v6, v7 and v8 migrations in order.
+`supabase-hardening-v4.sql`, then the v5 to v11 migrations in order.
 
 Each migration is additive — it adds tables, columns and new functions but
 leaves every earlier RPC untouched, so **run it before deploying the matching

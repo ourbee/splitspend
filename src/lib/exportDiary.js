@@ -20,7 +20,8 @@
 import { calculateSettlements } from './settlement'
 import { calculatePersonTotals } from './personTotals'
 import { currencySymbol } from './currency'
-import { categoryEmoji } from './categories'
+import { expenseIcon } from './categories'
+import { billLines, peopleLine, paymentLine } from './expenseDetails'
 import { experienceEmoji } from './experiences'
 import { groupByDay, formatDay } from './dates'
 import { sortExpenses } from './expenseOrder'
@@ -93,7 +94,7 @@ export function buildDiaryHtml(
           </div>
         </div>`
       }
-      const icon = item.emoji || categoryEmoji(item.description)
+      const icon = expenseIcon(item)
       const shares = (item.splits || [])
         .map((s) => `${esc(name(s.participant_id))} ${money(symbol, s.share_amount)}`)
         .join(' · ')
@@ -106,7 +107,15 @@ export function buildDiaryHtml(
           <td class="num">${esc(li.qty ?? '')}</td>
           <td class="num">${li.unit_price != null ? money(symbol, li.unit_price) : ''}</td>
           <td class="num">${li.amount != null ? money(symbol, li.amount) : ''}</td>
+        </tr>`).join('') + billLines(item.details).map((l) => `
+        <tr>
+          <td colspan="3">${esc(l.label)}</td>
+          <td class="num">${l.amount < 0 ? '−' : ''}${money(symbol, Math.abs(l.amount))}</td>
         </tr>`).join('')
+      const extras = [
+        peopleLine(item.details),
+        paymentLine(item.details, (n) => money(symbol, n)),
+      ].filter(Boolean).join(' · ')
 
       let bill = ''
       if (compact) {
@@ -127,6 +136,7 @@ export function buildDiaryHtml(
               <span class="entry-amount">${money(symbol, item.amount)}</span>
             </div>
             ${solo ? '' : `<div class="entry-meta">Paid by ${esc(name(item.paid_by))} · Split: ${shares}</div>`}
+            ${extras ? `<div class="entry-meta">${esc(extras)}</div>` : ''}
             ${item.note ? `<div class="entry-note">${esc(item.note)}</div>` : ''}
             ${bill}
           </div>

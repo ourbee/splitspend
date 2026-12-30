@@ -43,7 +43,7 @@ const PROMPT = `This photo is a travel document — a boarding pass, train or bu
   "title": string or null,    // a short diary heading, under 60 characters, e.g. "Flight to Hyderabad (6E 763)" or "Checked in at Hotel Sitara"
   "date": string or null,     // the date the document is FOR, as YYYY-MM-DD, if visible
   "details": string or null,  // anything notable that the fields below do not already carry — 1-4 short lines separated by newlines
-  "travel": {                 // ticket particulars; null when the document is not a ticket or booking
+  "travel": {                 // ticket particulars; null when the document is not a ticket or a stay
     "operator": string or null,      // airline, railway or bus company, e.g. "IndiGo", "IRCTC", "VRL Travels"
     "service": string or null,       // flight/train/bus number and name, e.g. "6E 763", "12841 Coromandel Express"
     "from": string or null,          // origin as printed, station/airport/stop
@@ -60,7 +60,7 @@ const PROMPT = `This photo is a travel document — a boarding pass, train or bu
 }
 Rules:
 - Copy printed values exactly. Never guess, correct or invent anything that is not legible — use null instead.
-- The ticket particulars go in "travel", one bare value per field — "B4", not "Coach B4" — and never a value that is not legible. Leave "travel" null only when the document involves no journey or booking at all.
+- The ticket particulars go in "travel", one bare value per field — "B4", not "Coach B4" — and never a value that is not legible. "travel" is null unless the document is for a journey, a stay, a show or an entry. A restaurant reservation or bill has none: an order ID is not a PNR, and a payment time is not a departure.
 - "details" is then for what "travel" has no field for: terminal, hotel name, room, tour or guide, place name, anything printed that a person would want to remember. Do not repeat there what the travel fields already hold.
 - Do NOT include any price, fare, total, or payment amount anywhere. Do not include card numbers, CVV, passport numbers, or government ID numbers, even if they are printed. A PNR or booking reference is wanted; those are not.
 - Write plainly, not as a form dump. "Kolkata to Chennai, 6E 763, dep 06:40, seat 14A" beats a list of labels.
@@ -145,7 +145,10 @@ export default async function handler(req, res) {
         title: clean(parsed.title, 90),
         date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
         details: clean(parsed.details, 600),
-        travel: cleanTravel(parsed.travel),
+        // The prompt asks for this too; a table booking still slips through.
+        travel: /restaurant|dining|dine|table|food|meal/i.test(String(parsed.kind ?? ''))
+          ? null
+          : cleanTravel(parsed.travel),
       })
       return
     } catch (err) {

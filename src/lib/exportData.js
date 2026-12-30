@@ -29,7 +29,7 @@ export function exportTripToCSV(trip, participants, expenses, events, settlement
 
   // Expenses
   lines.push('EXPENSES')
-  lines.push('Description,Amount,Paid By,Shares,Added By,Date')
+  lines.push('Description,Amount,Paid By,Shares,Added By,Date,With,Payment Method')
   for (const exp of expenses) {
     const payer = getName(exp.paid_by)
     const shares = exp.splits
@@ -37,7 +37,7 @@ export function exportTripToCSV(trip, participants, expenses, events, settlement
       .join('; ')
     const addedBy = exp.created_by ? getName(exp.created_by) : ''
     const date = new Date(exp.expense_date || exp.created_at).toLocaleDateString()
-    lines.push(`${csvEscape(exp.description)},${symbol}${Number(exp.amount).toFixed(2)},${csvEscape(payer)},${csvEscape(shares)},${csvEscape(addedBy)},${date}`)
+    lines.push(`${csvEscape(exp.description)},${symbol}${Number(exp.amount).toFixed(2)},${csvEscape(payer)},${csvEscape(shares)},${csvEscape(addedBy)},${date},${csvEscape((exp.details?.people || []).join('; '))},${csvEscape(exp.details?.payment)}`)
   }
   lines.push('')
 

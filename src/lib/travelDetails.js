@@ -51,7 +51,9 @@ export function formatTravel(travel) {
   ])
   if (when) lines.push(when)
 
-  if (travel.pnr) lines.push(`PNR ${travel.pnr}`)
+  // Only carriers issue a PNR; a hotel or a museum gives a booking number.
+  const carrier = !travel.kind || ['flight', 'train', 'bus', 'ferry'].includes(travel.kind)
+  if (travel.pnr) lines.push(`${carrier ? 'PNR' : 'Booking'} ${travel.pnr}`)
 
   return lines.length ? lines.join('\n') : null
 }

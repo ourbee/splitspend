@@ -10,7 +10,7 @@
 // computed from expenses.amount alone. A crumpled thermal receipt misread by a
 // vision model must never be able to move what somebody owes — so nothing here
 // feeds splits.js, and the sum below exists only to *warn* a human that the
-// rows and the total disagree, never to fix either.
+// rows and the total disagree (see expenseDetails.js), never to fix either.
 
 import { round2 } from './splits'
 
@@ -61,21 +61,4 @@ export function lineItemsTotal(items) {
     }
   }
   return round2(sum)
-}
-
-/**
- * Compare the rows against the amount actually entered.
- *
- * Returns null when there is nothing meaningful to say — no rows, no total, or
- * the two already agree within a rupee. Anything else is a hint for a person
- * to look at, not an error: bills legitimately differ from their line items by
- * tax, service charge or a discount.
- */
-export function lineItemsMismatch(items, amount) {
-  const total = lineItemsTotal(items)
-  const paid = Number(amount)
-  if (!total || !Number.isFinite(paid) || paid <= 0) return null
-  const difference = round2(paid - total)
-  if (Math.abs(difference) < 1) return null
-  return { itemsTotal: total, amount: round2(paid), difference }
 }

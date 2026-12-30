@@ -9,7 +9,7 @@ import { calculateSettlements } from '../lib/settlement'
 import { calculatePersonTotals } from '../lib/personTotals'
 import { currencySymbol } from '../lib/currency'
 import { paletteEntry, resolveColorSlots } from '../lib/personColors'
-import { categoryEmoji } from '../lib/categories'
+import { expenseIcon } from '../lib/categories'
 import { formatDay, dayKey } from '../lib/dates'
 import SettlementList from './SettlementList'
 
@@ -131,7 +131,7 @@ export default function BalanceSummary() {
                       t.expenses.map((e) => (
                         <div key={e.id} className="person-expense-row">
                           <span style={{ minWidth: 0 }}>
-                            <span aria-hidden="true">{categoryEmoji(e.description)}</span>{' '}
+                            <span aria-hidden="true">{expenseIcon(e)}</span>{' '}
                             {e.description}
                             <span style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>
                               {' '}· {formatDay(dayKey(e))}
@@ -215,7 +215,7 @@ function SoloTotals({ expenses, symbol }) {
           {biggest && (
             <div className="person-expense-row">
               <span style={{ minWidth: 0 }}>
-                <span aria-hidden="true">{categoryEmoji(biggest.description)}</span>{' '}
+                <span aria-hidden="true">{expenseIcon(biggest)}</span>{' '}
                 Biggest single spend · {biggest.description}
               </span>
               <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>

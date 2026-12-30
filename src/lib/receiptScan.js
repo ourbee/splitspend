@@ -4,6 +4,7 @@
  */
 
 import { normaliseLineItems } from './lineItems'
+import { normaliseDetails } from './expenseDetails'
 import { toModelImage } from './imageDownscale'
 
 // Bill scanning: the photo is downscaled in the browser, sent once to
@@ -18,7 +19,9 @@ import { toModelImage } from './imageDownscale'
  * never as authority. `items` is the per-row breakdown; it is stored as a
  * record beside the expense and never feeds the split maths. `travel` carries
  * a ticket's particulars — seat, coach, class, PNR, gate, platform, times —
- * and is null for an ordinary purchase.
+ * and is null for an ordinary purchase. `kind` says what was bought, and
+ * `details` carries the subtotal, taxes, fees, discounts, tip, booking charge
+ * and payment method, or null when the bill printed none of them.
  */
 export async function scanReceipt(file) {
   // { blob, mimeType }: a downscaled WebP or JPEG normally, or the untouched
@@ -52,5 +55,7 @@ export async function scanReceipt(file) {
     text: body.text || null,
     items: normaliseLineItems(body.items) || [],
     travel: body.travel || null,
+    kind: body.kind || null,
+    details: normaliseDetails(body),
   }
 }
