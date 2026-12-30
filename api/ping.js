@@ -5,7 +5,8 @@
 
 // Keep-alive endpoint, hit six times a day by the Vercel crons (see
 // vercel.json; the Hobby plan allows each cron to run only once a day, hence
-// six entries). Supabase pauses free-tier projects that see too little
+// six entries; the ?utc= only tells them apart in `vercel crons ls` and the
+// logs). Supabase pauses free-tier projects that see too little
 // database activity over 7 days, which would make every shared Splitspend
 // link show "Not found". Its guidance is "a few requests each day": a single
 // daily ping still drew a pause warning in December 2026.

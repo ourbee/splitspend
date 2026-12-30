@@ -10,11 +10,11 @@
     "api/summarise.js": { "maxDuration": 60 }
   },
   "crons": [
-    { "path": "/api/ping", "schedule": "0 3 * * *" },
-    { "path": "/api/ping", "schedule": "0 7 * * *" },
-    { "path": "/api/ping", "schedule": "0 11 * * *" },
-    { "path": "/api/ping", "schedule": "0 15 * * *" },
-    { "path": "/api/ping", "schedule": "0 19 * * *" },
-    { "path": "/api/ping", "schedule": "0 23 * * *" }
+    { "path": "/api/ping?utc=03", "schedule": "0 3 * * *" },
+    { "path": "/api/ping?utc=07", "schedule": "0 7 * * *" },
+    { "path": "/api/ping?utc=11", "schedule": "0 11 * * *" },
+    { "path": "/api/ping?utc=15", "schedule": "0 15 * * *" },
+    { "path": "/api/ping?utc=19", "schedule": "0 19 * * *" },
+    { "path": "/api/ping?utc=23", "schedule": "0 23 * * *" }
   ]
 }
