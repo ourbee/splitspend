@@ -29,6 +29,7 @@ function App() {
           </a>
         </p>
         <p className="app-footer-copyright">© 2026 Ritwik Balo. All rights reserved.</p>
+        <p className="app-footer-copyright">Version {__APP_VERSION__}</p>
       </footer>
     </BrowserRouter>
   )

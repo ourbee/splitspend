@@ -164,5 +164,10 @@ default, and a cut-off request would look like a broken button.
   retired "Fix a category", diary events given their own emoji lexicon and
   parchment registers, and boarding passes and tickets read into an event the
   way bills are read into an expense
+- **v9** — solo Splitspends, faster scans, ticket particulars kept, and groups
+  shared between Safari and the Home Screen app
+- **v9.3** — bills read with their taxes, fees, discounts and booking charge,
+  people, treats and payment method on an expense, the Safari and Home Screen
+  hand-off working both ways, and the version number in the footer
 
 Created by **Ritwik Balo**.

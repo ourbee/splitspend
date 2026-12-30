@@ -20,7 +20,7 @@ export default defineConfig([
     ],
     languageOptions: {
       ecmaVersion: 2020,
-      globals: globals.browser,
+      globals: { ...globals.browser, __APP_VERSION__: 'readonly' },
       parserOptions: {
         ecmaVersion: 'latest',
         ecmaFeatures: { jsx: true },
@@ -30,6 +30,11 @@ export default defineConfig([
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
+  },
+  {
+    // `import … with { type: 'json' }` is newer than the 'latest' above.
+    files: ['vite.config.js'],
+    languageOptions: { ecmaVersion: 'latest' },
   },
   {
     // Vercel serverless functions run in Node, not the browser
