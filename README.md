@@ -94,7 +94,7 @@ accounts, no logins, no app install.
 - **Backend:** Supabase (PostgreSQL). All access goes through
   `SECURITY DEFINER` RPC functions keyed by the group's UUID — the public
   anon key has **no direct table access**.
-- **Hosting:** Vercel (SPA + a daily cron keep-alive for the free-tier
+- **Hosting:** Vercel (SPA + a keep-alive cron, six times a day, for the free-tier
   database)
 
 ## Development

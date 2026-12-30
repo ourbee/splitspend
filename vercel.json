@@ -10,6 +10,11 @@
     "api/summarise.js": { "maxDuration": 60 }
   },
   "crons": [
-    { "path": "/api/ping", "schedule": "0 3 * * *" }
+    { "path": "/api/ping", "schedule": "0 3 * * *" },
+    { "path": "/api/ping", "schedule": "0 7 * * *" },
+    { "path": "/api/ping", "schedule": "0 11 * * *" },
+    { "path": "/api/ping", "schedule": "0 15 * * *" },
+    { "path": "/api/ping", "schedule": "0 19 * * *" },
+    { "path": "/api/ping", "schedule": "0 23 * * *" }
   ]
 }
