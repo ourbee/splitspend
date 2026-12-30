@@ -1313,6 +1313,33 @@ body {
   color: var(--color-danger);
 }
 
+/* A refresh failed; the group stays on screen underneath */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 14px;
+}
+
+.offline-banner button {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #b45309;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Empty state */
 .empty-state {
   text-align: center;

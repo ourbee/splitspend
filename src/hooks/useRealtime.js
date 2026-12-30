@@ -10,6 +10,7 @@ import useTripStore from '../store/tripStore'
 
 export default function useRealtime(tripId) {
   const fetchTrip = useTripStore((s) => s.fetchTrip)
+  const stale = useTripStore((s) => s.stale)
 
   useEffect(() => {
     if (!tripId || !supabase) return
@@ -23,10 +24,20 @@ export default function useRealtime(tripId) {
       if (document.visibilityState === 'visible') fetchTrip(tripId, { fromRealtime: true })
     }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onVisible)
 
     return () => {
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onVisible)
       unsubscribeTripChannel()
     }
   }, [tripId, fetchTrip])
+
+  // 'online' only fires when the device itself loses its network, not when a
+  // weak signal or the server drops a request, so keep trying while stale.
+  useEffect(() => {
+    if (!tripId || !stale) return
+    const timer = setInterval(() => fetchTrip(tripId, { fromRealtime: true }), 10000)
+    return () => clearInterval(timer)
+  }, [tripId, stale, fetchTrip])
 }

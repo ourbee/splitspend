@@ -8,6 +8,8 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import useTripStore from '../store/tripStore'
 import useTrip from '../hooks/useTrip'
 import useRealtime from '../hooks/useRealtime'
+import LoadFailed from '../components/LoadFailed'
+import OfflineBanner from '../components/OfflineBanner'
 import ExpenseList from '../components/ExpenseList'
 import BalanceSummary from '../components/BalanceSummary'
 import ReportsTab from '../components/ReportsTab'
@@ -83,14 +85,7 @@ export default function TripPage() {
   }
 
   if (error || !trip) {
-    return (
-      <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="error-message">
-          <p style={{ fontSize: 20, marginBottom: 8 }}>Not found</p>
-          <p>This link may be invalid or the data may have been deleted.</p>
-        </div>
-      </div>
-    )
+    return <LoadFailed tripId={tripId} />
   }
 
   const creator = isCreator()
@@ -133,6 +128,8 @@ export default function TripPage() {
 
   return (
     <div className="container" style={{ paddingTop: 16, paddingBottom: 100, ...theme }}>
+      <OfflineBanner tripId={tripId} />
+
       {/* Header */}
       <div style={{
         display: 'flex',

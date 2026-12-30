@@ -13,6 +13,7 @@ import { EXPENSE_EMOJI_GROUPS, EVENT_EMOJI_GROUPS } from '../lib/expenseEmojis'
 import { scanReceipt } from '../lib/receiptScan'
 import { scanDocument } from '../lib/documentScan'
 import { normaliseLineItems } from '../lib/lineItems'
+import { saveErrorMessage } from '../lib/connection'
 import { formatTravel, appendToNote } from '../lib/travelDetails'
 import { guessLabelStrings } from '../lib/categories'
 import EmojiPicker from './EmojiPicker'
@@ -278,7 +279,7 @@ export default function AddExpenseModal({ onClose, expense }) {
       }
       onClose()
     } catch (err) {
-      setError(err.message)
+      setError(saveErrorMessage(err))
       setLoading(false)
     }
   }

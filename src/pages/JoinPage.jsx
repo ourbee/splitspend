@@ -8,6 +8,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import useTripStore from '../store/tripStore'
 import useTrip from '../hooks/useTrip'
 import useRealtime from '../hooks/useRealtime'
+import LoadFailed from '../components/LoadFailed'
+import OfflineBanner from '../components/OfflineBanner'
 import { EMOJI_OPTIONS } from '../lib/emojis'
 
 export default function JoinPage() {
@@ -90,18 +92,12 @@ export default function JoinPage() {
   }
 
   if (error || !trip) {
-    return (
-      <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="error-message">
-          <p style={{ fontSize: 20, marginBottom: 8 }}>Not found</p>
-          <p>This link may be invalid or the data may have been deleted.</p>
-        </div>
-      </div>
-    )
+    return <LoadFailed tripId={tripId} />
   }
 
   return (
     <div className="container" style={{ paddingTop: 60, paddingBottom: 40 }}>
+      <OfflineBanner tripId={tripId} />
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <p style={{ fontSize: 14, color: 'var(--color-text-muted)', marginBottom: 4 }}>
           Splitspend

@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase'
 import { getDeviceId } from '../lib/deviceId'
 import { broadcastRefresh } from '../lib/realtime'
 import { rememberTrip } from '../lib/recentTrips'
+import { failureKind } from '../lib/connection'
 import { sortExpenses } from '../lib/expenseOrder'
 import { sortParticipants } from '../lib/personColors'
 
@@ -25,6 +26,10 @@ const useTripStore = create((set, get) => ({
   myIdentity: null,
   loading: true,
   error: null,
+  // 'notfound' | 'connection' — which message a failed first load deserves.
+  errorKind: null,
+  // The group on screen could not be refreshed. It stays on screen.
+  stale: false,
   // While a card is being dragged, incoming realtime refreshes are parked —
   // swapping the whole expense array mid-drag yanks the card out from under
   // the user's thumb. The parked refresh runs on drop.
@@ -43,7 +48,7 @@ const useTripStore = create((set, get) => ({
 
   fetchTrip: async (tripId, { fromRealtime = false } = {}) => {
     if (!supabase) {
-      set({ error: 'Supabase not configured', loading: false })
+      set({ error: 'Supabase not configured', errorKind: 'connection', loading: false })
       return
     }
     if (fromRealtime && get().reordering) {
@@ -51,8 +56,8 @@ const useTripStore = create((set, get) => ({
       return
     }
     // Only show the full-page spinner on first load, not on realtime refreshes
-    if (get().trip?.id !== tripId) {
-      set({ loading: true, error: null })
+    if (get().trip?.id !== tripId || get().error) {
+      set({ loading: true, error: null, errorKind: null, stale: false })
     }
     try {
       const { data, error } = await supabase.rpc('get_trip_data', {
@@ -60,7 +65,7 @@ const useTripStore = create((set, get) => ({
         p_device_id: getDeviceId(),
       })
       if (error) throw error
-      if (!data) throw new Error('Not found')
+      if (!data) throw Object.assign(new Error('Not found'), { code: 'NOT_FOUND' })
 
       // Pinned client-side: the server's ORDER BY is a tie for every group,
       // and unstable order means unstable automatic colours.
@@ -104,9 +109,18 @@ const useTripStore = create((set, get) => ({
         myIdentity,
         loading: false,
         error: null,
+        errorKind: null,
+        stale: false,
       })
     } catch (error) {
-      set({ error: error.message, loading: false })
+      const kind = failureKind(error)
+      // A failed REFRESH must never take away a group that is already on
+      // screen, or the half-typed expense in the form above it.
+      if (kind === 'connection' && get().trip?.id === tripId) {
+        set({ stale: true, loading: false, error: null, errorKind: null })
+        return
+      }
+      set({ error: error.message, errorKind: kind, loading: false })
     }
   },
 
@@ -503,6 +517,8 @@ const useTripStore = create((set, get) => ({
       myIdentity: null,
       loading: true,
       error: null,
+      errorKind: null,
+      stale: false,
       reordering: false,
       pendingRefresh: false,
     })
